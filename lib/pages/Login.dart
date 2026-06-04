@@ -74,6 +74,7 @@ class _LoginScreenState extends State<LoginScreen> {
           if (!regex.hasMatch(value)) {
             return ("Enter Valid Password(Min. 6 Character)");
           }
+          return null;
         },
         onSaved: (value) {
           passwordController.text = value!;
@@ -207,7 +208,6 @@ class _LoginScreenState extends State<LoginScreen> {
         switch (error.code) {
           case "invalid-email":
             errorMessage = "Your email address appears to be malformed.";
-
             break;
           case "wrong-password":
             errorMessage = "Your password is wrong.";
@@ -224,11 +224,14 @@ class _LoginScreenState extends State<LoginScreen> {
           case "operation-not-allowed":
             errorMessage = "Signing in with Email and Password is not enabled.";
             break;
+          case "invalid-credential":
+            errorMessage = "Invalid email or password.";
+            break;
           default:
-            errorMessage = "An undefined Error happened.";
+            errorMessage = "Error: ${error.message} (${error.code})";
         }
         Fluttertoast.showToast(msg: errorMessage!);
-        print(error.code);
+        print("Firebase Auth Error (${error.code}): ${error.message}");
       }
     }
   }

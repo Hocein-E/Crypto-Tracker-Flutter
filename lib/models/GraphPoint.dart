@@ -4,8 +4,21 @@ class GraphPoint {
 
   GraphPoint({this.date, this.price});
 
-  GraphPoint.fromList(List<dynamic> list) {
-    date = DateTime.fromMillisecondsSinceEpoch(list[0]);
-    price = list[1].toDouble();
+  factory GraphPoint.fromJSON(Map<String, dynamic> map) {
+    return GraphPoint(
+      date: DateTime.fromMillisecondsSinceEpoch(map['time']),
+      price: double.tryParse(map['priceUsd'].toString()) ?? 0.0,
+    );
+  }
+
+  // Keeping this for compatibility if needed, but updating it to handle Map
+  GraphPoint.fromList(dynamic data) {
+    if (data is Map) {
+      date = DateTime.fromMillisecondsSinceEpoch(data['time']);
+      price = double.tryParse(data['priceUsd'].toString()) ?? 0.0;
+    } else if (data is List) {
+      date = DateTime.fromMillisecondsSinceEpoch(data[0]);
+      price = data[1].toDouble();
+    }
   }
 }

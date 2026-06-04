@@ -16,7 +16,7 @@ class CryptoListTile extends StatelessWidget {
   Widget build(BuildContext context) {
      
     MarketProvider marketProvider =
-        Provider.of<MarketProvider>(context, listen: false);
+        Provider.of<MarketProvider>(context, listen: true);
     return Column(
       children: [
         ListTile(
@@ -35,7 +35,27 @@ class CryptoListTile extends StatelessWidget {
           contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 00),
           leading: CircleAvatar(
             backgroundColor: Colors.white,
-            backgroundImage: NetworkImage(currentCrypto.image!),
+            child: ClipOval(
+              child: Image.network(
+                currentCrypto.image!,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    color: Colors.blueAccent,
+                    child: Center(
+                      child: Text(
+                        currentCrypto.symbol?.toUpperCase().substring(0, 1) ?? "?",
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
           ),
           title: Row(
             children: [
@@ -73,7 +93,7 @@ class CryptoListTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                "₹ " + currentCrypto.currentPrice!.toStringAsFixed(4),
+                marketProvider.currencySymbol + " " + marketProvider.convertPrice(currentCrypto.currentPrice!).toStringAsFixed(4),
                 style: TextStyle(
                   color: Color(0xff0395eb),
                   fontWeight: FontWeight.bold,
@@ -82,20 +102,19 @@ class CryptoListTile extends StatelessWidget {
               ),
               Builder(
                 builder: (context) {
-                  double priceChange = currentCrypto.priceChange24!;
                   double priceChangePercentage =
                       currentCrypto.priceChangePercentage24!;
 
-                  if (priceChange < 0) {
+                  if (priceChangePercentage < 0) {
                     // negative
                     return Text(
-                      "${priceChangePercentage.toStringAsFixed(2)}% (${priceChange.toStringAsFixed(4)})",
+                      "${priceChangePercentage.toStringAsFixed(2)}%",
                       style: TextStyle(color: Colors.red),
                     );
                   } else {
                     // positive
                     return Text(
-                      "+${priceChangePercentage.toStringAsFixed(2)}% (+${priceChange.toStringAsFixed(4)})",
+                      "+${priceChangePercentage.toStringAsFixed(2)}%",
                       style: TextStyle(color: Colors.green),
                     );
                   }

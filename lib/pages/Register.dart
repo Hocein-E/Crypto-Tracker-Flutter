@@ -99,7 +99,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
           return null;
         },
         onSaved: (value) {
-          firstNameEditingController.text = value!;
+          emailEditingController.text = value!;
         },
         textInputAction: TextInputAction.next,
         decoration: InputDecoration(
@@ -124,9 +124,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
           if (!regex.hasMatch(value)) {
             return ("Enter Valid Password(Min. 6 Character)");
           }
+          return null;
         },
         onSaved: (value) {
-          firstNameEditingController.text = value!;
+          passwordEditingController.text = value!;
         },
         textInputAction: TextInputAction.next,
         decoration: InputDecoration(
@@ -246,12 +247,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   void signUp(String email, String password) async {
     if (_formKey.currentState!.validate()) {
       try {
-        await _auth
-            .createUserWithEmailAndPassword(email: email, password: password)
-            .then((value) => {postDetailsToFirestore()})
-            .catchError((e) {
-          Fluttertoast.showToast(msg: e!.message);
-        });
+        await _auth.createUserWithEmailAndPassword(email: email, password: password);
+        await postDetailsToFirestore();
       } on FirebaseAuthException catch (error) {
         switch (error.code) {
           case "invalid-email":
@@ -272,11 +269,19 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
           case "operation-not-allowed":
             errorMessage = "Signing in with Email and Password is not enabled.";
             break;
+          case "email-already-in-use":
+            errorMessage = "The email address is already in use by another account.";
+            break;
+          case "weak-password":
+            errorMessage = "The password provided is too weak.";
+            break;
           default:
-            errorMessage = "An undefined Error happened.";
+            errorMessage = "Error: ${error.message} (${error.code})";
         }
         Fluttertoast.showToast(msg: errorMessage!);
-        print(error.code);
+        print("Firebase Auth Error (${error.code}): ${error.message}");
+      } catch (e) {
+        Fluttertoast.showToast(msg: e.toString());
       }
     }
   }

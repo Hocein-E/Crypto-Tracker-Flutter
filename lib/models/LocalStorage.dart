@@ -31,4 +31,14 @@ class LocalStorage {
     SharedPreferences sharedPreferences = await SharedPreferences.getInstance();
     return sharedPreferences.getStringList("favorites") ?? [];
   }
+
+  static Future<bool> saveCurrency(String currency) async {
+    SharedPreferences sharedPreferences = await SharedPreferences.getInstance();
+    return await sharedPreferences.setString("currency", currency);
+  }
+
+  static Future<String?> getCurrency() async {
+    SharedPreferences sharedPreferences = await SharedPreferences.getInstance();
+    return sharedPreferences.getString("currency");
+  }
 }

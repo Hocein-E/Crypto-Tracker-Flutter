@@ -6,48 +6,34 @@ class CryptoCurrency {
   double? currentPrice;
   double? marketCap;
   int? marketCapRank;
-  double? high24;
-  double? low24;
-  double? priceChange24;
   double? priceChangePercentage24;
   double? circulatingSupply;
-  double? ath;
-  double? atl;
   bool isFavorite = false;
   String? volume;
 
-  CryptoCurrency(
-      {required this.id,
-      required this.symbol,
-      required this.name,
-      required this.image,
-      required this.currentPrice,
-      required this.marketCap,
-      required this.marketCapRank,
-      required this.high24,
-      required this.low24,
-      required this.priceChange24,
-      required this.priceChangePercentage24,
-      required this.circulatingSupply,
-      required this.ath,
-      required this.atl});
+  CryptoCurrency({
+    this.id,
+    this.symbol,
+    this.name,
+    this.image,
+    this.currentPrice,
+    this.marketCap,
+    this.marketCapRank,
+    this.priceChangePercentage24,
+    this.circulatingSupply,
+  });
 
   factory CryptoCurrency.fromJSON(Map<String, dynamic> map) {
     return CryptoCurrency(
-        id: map["id"],
-        symbol: map["symbol"],
-        name: map["name"],
-        image: map["image"],
-        currentPrice: double.parse(map["current_price"].toString()),
-        marketCap: double.parse(map["market_cap"].toString()),
-        marketCapRank: map["market_cap_rank"],
-        high24: double.parse(map["high_24h"].toString()),
-        low24: double.parse(map["low_24h"].toString()),
-        priceChange24: double.parse(map["price_change_24h"].toString()),
-        priceChangePercentage24:
-            double.parse(map["price_change_percentage_24h"].toString()),
-        circulatingSupply: double.parse(map["circulating_supply"].toString()),
-        ath: double.parse(map["ath"].toString()),
-        atl: double.parse(map["atl"].toString()));
+      id: (map["id"] ?? map["slug"] ?? "").toString(),
+      symbol: (map["symbol"] ?? "").toString(),
+      name: (map["name"] ?? "").toString(),
+      image: "https://raw.githubusercontent.com/spothq/cryptocurrency-icons/master/128/color/${(map["symbol"] ?? "").toString().toLowerCase()}.png",
+      currentPrice: double.tryParse(map["priceUsd"]?.toString() ?? "0") ?? 0.0,
+      marketCap: double.tryParse(map["marketCapUsd"]?.toString() ?? "0") ?? 0.0,
+      marketCapRank: int.tryParse(map["rank"]?.toString() ?? "0") ?? 0,
+      priceChangePercentage24: double.tryParse(map["changePercent24Hr"]?.toString() ?? "0") ?? 0.0,
+      circulatingSupply: double.tryParse(map["supply"]?.toString() ?? "0") ?? 0.0,
+    );
   }
 }

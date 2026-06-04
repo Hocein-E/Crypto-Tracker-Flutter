@@ -34,16 +34,53 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
       drawer: Navbar(),
       appBar: AppBar(
         title: Padding(
-          padding: const EdgeInsets.all(40),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
           child: SizedBox(
-            
               height: 45,
               child: Image.asset(
                 "assets/images/nametrans2.png",
                 fit: BoxFit.contain,
-                 
               )),
         ),
+        actions: [
+          Consumer<MarketProvider>(
+            builder: (context, marketProvider, child) {
+              return Padding(
+                padding: const EdgeInsets.only(right: 16.0),
+                child: DropdownButton<String>(
+                  value: marketProvider.selectedCurrency,
+                  onChanged: (String? newValue) {
+                    if (newValue != null) {
+                      marketProvider.setCurrency(newValue);
+                    }
+                  },
+                  dropdownColor: Theme.of(context).cardColor,
+                  icon: const Icon(Icons.currency_exchange, size: 20),
+                  underline: const SizedBox(),
+                  items: <String>['INR', 'MAD', 'EUR', 'USD', 'DZD']
+                      .map<DropdownMenuItem<String>>((String value) {
+                    String displayText = value;
+                    if (value == 'INR') displayText = '₹ INR';
+                    if (value == 'MAD') displayText = 'DH MAD';
+                    if (value == 'EUR') displayText = '€ EUR';
+                    if (value == 'USD') displayText = '\$ USD';
+                    if (value == 'DZD') displayText = 'د.ج DZD';
+                    return DropdownMenuItem<String>(
+                      value: value,
+                      child: Text(
+                        displayText,
+                        style: TextStyle(
+                          color: Theme.of(context).textTheme.bodyLarge?.color,
+                          fontSize: 14,
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              );
+            },
+          ),
+        ],
       ),
       body: SafeArea(
         child: Container(
@@ -62,19 +99,19 @@ class _HomePageState extends State<HomePage> with TickerProviderStateMixin {
                   Tab(
                     child: Text(
                       "Markets",
-                      style: Theme.of(context).textTheme.bodyText1,
+                      style: Theme.of(context).textTheme.bodyLarge,
                     ),
                   ),
                   Tab(
                     child: Text(
                       "Favorites",
-                      style: Theme.of(context).textTheme.bodyText1,
+                      style: Theme.of(context).textTheme.bodyLarge,
                     ),
                   ),
                   Tab(
                     child: Text(
                       "News",
-                      style: Theme.of(context).textTheme.bodyText1,
+                      style: Theme.of(context).textTheme.bodyLarge,
                     ),
                   ),
                 ],

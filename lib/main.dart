@@ -12,9 +12,17 @@ import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:page_transition/page_transition.dart';
 
+import 'package:crytoapp/firebase_options.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
+  // Firebase web requires explicit options (otherwise it throws:
+  // "FirebaseOptions cannot be null when creating the default app.").
+  // If you generated firebase options using `flutterfire configure`, import them
+  // as `DefaultFirebaseOptions` and pass `options:`.
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
   String currentTheme = await LocalStorage.getTheme() ?? "light";
   runApp(MyApp(
     theme: currentTheme,

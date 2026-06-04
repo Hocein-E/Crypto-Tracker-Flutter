@@ -24,11 +24,11 @@ class _DetailsPageState extends State<DetailsPage> {
       children: [
         Text(
           title,
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
         ),
         Text(
           detail,
-          style: TextStyle(fontSize: 17),
+          style: const TextStyle(fontSize: 17),
         ),
       ],
     );
@@ -43,13 +43,7 @@ class _DetailsPageState extends State<DetailsPage> {
     log("Loading....");
 
     for (int i = 0; i < isSelected.length; i++) {
-      if (i == index) {
-        isSelected[i] = true;
-        log(isSelected.toString());
-      } else {
-        isSelected[i] = false;
-        log(isSelected.toString());
-      }
+      isSelected[i] = (i == index);
     }
     
     switch (index) {
@@ -69,9 +63,16 @@ class _DetailsPageState extends State<DetailsPage> {
         break;
     }
 
-    await graphProvider.initializeGraph(widget.id, days);
+    double? usdPrice;
+    try {
+      final marketProvider = Provider.of<MarketProvider>(context, listen: false);
+      usdPrice = marketProvider.fetchCryptoById(widget.id).currentPrice;
+    } catch (_) {}
+    await graphProvider.initializeGraph(widget.id, days, currentPrice: usdPrice);
 
-    setState(() {});
+    if (mounted) {
+      setState(() {});
+    }
 
     log("Graph Loaded!");
   }
@@ -79,8 +80,15 @@ class _DetailsPageState extends State<DetailsPage> {
   void initializeInitialGraph() async {
     log("Loading Graph...");
 
-    await graphProvider.initializeGraph(widget.id, days);
-    setState(() {});
+    double? usdPrice;
+    try {
+      final marketProvider = Provider.of<MarketProvider>(context, listen: false);
+      usdPrice = marketProvider.fetchCryptoById(widget.id).currentPrice;
+    } catch (_) {}
+    await graphProvider.initializeGraph(widget.id, days, currentPrice: usdPrice);
+    if (mounted) {
+      setState(() {});
+    }
 
     log("Graph Loaded!");
   }
@@ -94,217 +102,167 @@ class _DetailsPageState extends State<DetailsPage> {
   }
 
   @override
-  void dispose() {
-    super.dispose();
-  
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return WillPopScope(
-      onWillPop: () async {
-        return true;
-      },
-      child: Scaffold(
-        
-        appBar: AppBar(
-        
-        ),
-        body: SafeArea(
-          child: Container(
-            padding: EdgeInsets.only(
-              left: 20,
-              right: 20,
-            ),
-            child: ListView(
-              
-              children: [
-                 SizedBox(
-                  height: 20,
-                ),
-                Center(
-                  child: ToggleButtons(
-                    borderRadius: BorderRadius.circular(10),
-                    onPressed: (index) {
-                      toggleDate(index);
-                    },
-                    children: [
-                      Text("1D"),
-                      Text("7D"),
-                      Text("28D"),
-                      Text("90D"),
-                    ],
-                    isSelected: isSelected,
-                  ),
-                ),
-                SizedBox(
-                  height: 10,
-                ),
-                Container(
-                  width: MediaQuery.of(context).size.width,
-                  height: 300,
-                  child: SfCartesianChart(
-                    primaryXAxis: DateTimeAxis(),
-                    series: <AreaSeries>[
-                      AreaSeries<GraphPoint, dynamic>(
-                          color: Color(0xff1ab7c3).withOpacity(0.5),
-                          borderColor: Color(0xff1ab7c3),
-                          borderWidth: 2,
-                          dataSource: graphProvider.graphPoints,
-                          xValueMapper: (GraphPoint graphPoint, index) =>
-                              graphPoint.date,
-                          yValueMapper: (GraphPoint graphpoint, index) =>
-                              graphpoint.price),
-                    ],
-                  ),
-                ),
-                Consumer<MarketProvider>(
-                  builder: (context, marketProvider, child) {
-                    CryptoCurrency currentCrypto =
-                        marketProvider.fetchCryptoById(widget.id);
+    return Scaffold(
+      appBar: AppBar(),
+      body: SafeArea(
+        child: Container(
+          padding: const EdgeInsets.only(
+            left: 20,
+            right: 20,
+          ),
+          child: Consumer<MarketProvider>(
+            builder: (context, marketProvider, child) {
+              CryptoCurrency currentCrypto;
+              try {
+                currentCrypto = marketProvider.fetchCryptoById(widget.id);
+              } catch (e) {
+                return const Center(child: Text("Crypto not found"));
+              }
 
-                    return ListView(
-                    
-                                         
-                      shrinkWrap: true,
-                      physics: NeverScrollableScrollPhysics(),
-                      children: [
-                        ListTile(
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.0)),
-                          contentPadding: EdgeInsets.all(10),
-                          tileColor: Color.fromARGB(19, 92, 92, 92),
-                          
-                          
-                          leading: (
-                            ClipOval(
-                              child: Image.network(currentCrypto.image!),
-            
-                         
-                            )
-                          ),
-                          title: Text(
-                            currentCrypto.name! +
-                                " (${currentCrypto.symbol!.toUpperCase()})",
-                            style: TextStyle(
-                              fontSize: 30,
-                            ),
-                          ),
-                          subtitle: Text(
-                            "₹ " +
-                                currentCrypto.currentPrice!.toStringAsFixed(4),
-                            style: TextStyle(
-                                color: Color(0xff0395eb),
-                                fontSize: 30,
-                                fontWeight: FontWeight.bold),
-                          ),
-                        ),
-                        SizedBox(
-                          height: 20,
-                        ),
-                        Column(
-                        
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              "Price Change (24h)",
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold, fontSize: 20 ,),
-                            ),
-                            Builder(
-                              builder: (context) {
-                                double priceChange =
-                                    currentCrypto.priceChange24!;
-                                double priceChangePercentage =
-                                    currentCrypto.priceChangePercentage24!;
-
-                                if (priceChange < 0) {
-                                  // negative
-                                  return Text(
-                                    "${priceChangePercentage.toStringAsFixed(2)}% (${priceChange.toStringAsFixed(4)})",
-                                    style: TextStyle(
-                                        color: Colors.red, fontSize: 23),
-                                  );
-                                } else {
-                                  // positive
-                                  return Text(
-                                    "+${priceChangePercentage.toStringAsFixed(2)}% (+${priceChange.toStringAsFixed(4)})",
-                                    style: TextStyle(
-                                        color: Colors.green, fontSize: 23),
-                                  );
-                                }
-                              },
-                            ),
-                          ],
-                        ),
-                        SizedBox(
-                          height: 30,
-                        ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            titleAndDetail(
-                                "Market Cap",
-                                "₹ " +
-                                    currentCrypto.marketCap!.toStringAsFixed(4),
-                                CrossAxisAlignment.start),
-                            titleAndDetail(
-                                "Market Cap Rank",
-                                "#" + currentCrypto.marketCapRank.toString(),
-                                CrossAxisAlignment.end),
-                          ],
-                        ),
-                        SizedBox(
-                          height: 20,
-                        ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            titleAndDetail(
-                                "Low 24h",
-                                "₹ " + currentCrypto.low24!.toStringAsFixed(4),
-                                CrossAxisAlignment.start),
-                            titleAndDetail(
-                                "High 24h",
-                                "₹ " + currentCrypto.high24!.toStringAsFixed(4),
-                                CrossAxisAlignment.end),
-                          ],
-                        ),
-                        SizedBox(
-                          height: 20,
-                        ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            titleAndDetail(
-                                "Circulating Supply",
-                                currentCrypto.circulatingSupply!
-                                    .toInt()
-                                    .toString(),
-                                CrossAxisAlignment.start),
-                          ],
-                        ),
-                        SizedBox(
-                          height: 20,
-                        ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            titleAndDetail(
-                                "All Time Low",
-                                currentCrypto.atl!.toStringAsFixed(4),
-                                CrossAxisAlignment.start),
-                            titleAndDetail(
-                                "All Time High",
-                                currentCrypto.ath!.toStringAsFixed(4),
-                                CrossAxisAlignment.start),
-                          ],
-                        ),
+              return ListView(
+                children: [
+                  const SizedBox(
+                    height: 20,
+                  ),
+                  Center(
+                    child: ToggleButtons(
+                      borderRadius: BorderRadius.circular(10),
+                      onPressed: (index) {
+                        toggleDate(index);
+                      },
+                      children: const [
+                        Text("1D"),
+                        Text("7D"),
+                        Text("28D"),
+                        Text("90D"),
                       ],
-                    );
-                  },
-                ),
-              ],
-            ),
+                      isSelected: isSelected,
+                    ),
+                  ),
+                  const SizedBox(
+                    height: 10,
+                  ),
+                  SizedBox(
+                    width: MediaQuery.of(context).size.width,
+                    height: 300,
+                    child: SfCartesianChart(
+                      primaryXAxis: DateTimeAxis(),
+                      series: <AreaSeries>[
+                        AreaSeries<GraphPoint, dynamic>(
+                            color: const Color(0xff1ab7c3).withOpacity(0.5),
+                            borderColor: const Color(0xff1ab7c3),
+                            borderWidth: 2,
+                            dataSource: graphProvider.graphPoints,
+                            xValueMapper: (GraphPoint graphPoint, index) =>
+                                graphPoint.date,
+                            yValueMapper: (GraphPoint graphpoint, index) =>
+                                marketProvider.convertPrice(graphpoint.price ?? 0.0)),
+                      ],
+                    ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ListTile(
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20.0)),
+                        contentPadding: const EdgeInsets.all(10),
+                        tileColor: const Color.fromARGB(19, 92, 92, 92),
+                        leading: ClipOval(
+                          child: Image.network(
+                            currentCrypto.image ?? "",
+                            errorBuilder: (context, error, stackTrace) =>
+                                const Icon(Icons.monetization_on),
+                          ),
+                        ),
+                        title: Text(
+                          "${currentCrypto.name ?? ""} (${currentCrypto.symbol?.toUpperCase() ?? ""})",
+                          style: const TextStyle(
+                            fontSize: 30,
+                          ),
+                        ),
+                        subtitle: Text(
+                          "${marketProvider.currencySymbol} ${(currentCrypto.currentPrice != null ? marketProvider.convertPrice(currentCrypto.currentPrice!).toStringAsFixed(4) : "0.0000")}",
+                          style: const TextStyle(
+                              color: Color(0xff0395eb),
+                              fontSize: 30,
+                              fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      const SizedBox(
+                        height: 20,
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            "Price Change (24h)",
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 20,
+                            ),
+                          ),
+                          Builder(
+                            builder: (context) {
+                              double priceChangePercentage =
+                                  currentCrypto.priceChangePercentage24 ?? 0.0;
+
+                              if (priceChangePercentage < 0) {
+                                // negative
+                                return Text(
+                                  "${priceChangePercentage.toStringAsFixed(2)}%",
+                                  style: const TextStyle(
+                                      color: Colors.red, fontSize: 23),
+                                );
+                              } else {
+                                // positive
+                                return Text(
+                                  "+${priceChangePercentage.toStringAsFixed(2)}%",
+                                  style: const TextStyle(
+                                      color: Colors.green, fontSize: 23),
+                                );
+                              }
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(
+                        height: 30,
+                      ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          titleAndDetail(
+                              "Market Cap",
+                              "${marketProvider.currencySymbol} ${(currentCrypto.marketCap != null ? marketProvider.convertPrice(currentCrypto.marketCap!).toStringAsFixed(2) : "0.00")}",
+                              CrossAxisAlignment.start),
+                          titleAndDetail(
+                              "Market Cap Rank",
+                              "#${currentCrypto.marketCapRank ?? "N/A"}",
+                              CrossAxisAlignment.end),
+                        ],
+                      ),
+                      const SizedBox(
+                        height: 20,
+                      ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          titleAndDetail(
+                              "Circulating Supply",
+                              currentCrypto.circulatingSupply?.toInt().toString() ?? "0",
+                              CrossAxisAlignment.start),
+                        ],
+                      ),
+                      const SizedBox(
+                        height: 20,
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
